@@ -2179,20 +2179,24 @@
       days.push({ date: dt, key, mins: history[key] || 0, isToday: i === 0 });
     }
 
-    // Weekday initials aligned to the actual column days of the last row ending today
+    // Fixed Monday-first weekday initials so every row starts on Monday
     el.historyWeekdays.innerHTML = '';
-    const letters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    for (let col = 0; col < 7; col++) {
+    const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    for (const letter of letters) {
       const span = document.createElement('span');
       span.className = 'weekday-label';
-      span.textContent = letters[days[col].date.getDay()];
+      span.textContent = letter;
       el.historyWeekdays.appendChild(span);
     }
 
     el.historyGrid.innerHTML = '';
-    for (const day of days) {
+    const firstDayColumn = ((days[0].date.getDay() + 6) % 7) + 1;
+    days.forEach((day, index) => {
       const cell = document.createElement('div');
       cell.className = day.isToday ? 'history-cell is-today' : 'history-cell';
+      if (index === 0 && firstDayColumn > 1) {
+        cell.style.gridColumnStart = String(firstDayColumn);
+      }
       cell.setAttribute('role', 'listitem');
       const label = day.mins > 0 ? `${day.key}: ${day.mins} min` : `${day.key}: quiet`;
       cell.setAttribute('aria-label', label);
@@ -2207,7 +2211,7 @@
       }
       cell.appendChild(dot);
       el.historyGrid.appendChild(cell);
-    }
+    });
 
     const keys = Object.keys(history);
     const totalDays = keys.length;
