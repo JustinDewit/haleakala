@@ -5,9 +5,13 @@
 (() => {
   'use strict';
 
+  const APP_ID = 'haleakala';
+  const CACHE_PREFIX = `${APP_ID}-`;
+  const STORAGE_PREFIX = `${APP_ID}_`;
+
   const STORAGE_KEYS = {
-    history: 'haleakala_history',
-    settings: 'haleakala_settings',
+    history: `${STORAGE_PREFIX}history`,
+    settings: `${STORAGE_PREFIX}settings`,
   };
 
   const DEFAULT_SETTINGS = {
@@ -97,7 +101,7 @@
       const raw = window.localStorage.getItem(key);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : fallback;
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback;
     } catch {
       return fallback;
     }
@@ -114,18 +118,23 @@
 
   function loadSettings() {
     const saved = safeReadJSON(STORAGE_KEYS.settings, {});
-    const settleSec = [0, 5, 10].includes(Number(saved.settleSec)) ? Number(saved.settleSec) : DEFAULT_SETTINGS.settleSec;
-    const durationMin = clamp(Math.round(Number(saved.durationMin) || DEFAULT_SETTINGS.durationMin), 1, 90);
-    const volume = clamp(typeof saved.volume === 'number' ? saved.volume : DEFAULT_SETTINGS.volume, 0, 1);
+    const merged = { ...DEFAULT_SETTINGS, ...saved };
+    const settleSec = [0, 5, 10].includes(Number(merged.settleSec)) ? Number(merged.settleSec) : DEFAULT_SETTINGS.settleSec;
+    const durationMin = clamp(Math.round(Number(merged.durationMin) || DEFAULT_SETTINGS.durationMin), 1, 90);
+    const volume = clamp(
+      typeof merged.volume === 'number' && Number.isFinite(merged.volume) ? merged.volume : DEFAULT_SETTINGS.volume,
+      0,
+      1
+    );
     return {
       durationMin,
       settleSec,
-      openEyes: typeof saved.openEyes === 'boolean' ? saved.openEyes : DEFAULT_SETTINGS.openEyes,
-      openingChime: typeof saved.openingChime === 'boolean' ? saved.openingChime : DEFAULT_SETTINGS.openingChime,
-      halfwayPing: typeof saved.halfwayPing === 'boolean' ? saved.halfwayPing : DEFAULT_SETTINGS.halfwayPing,
-      closingChime: typeof saved.closingChime === 'boolean' ? saved.closingChime : DEFAULT_SETTINGS.closingChime,
-      orbitalOutro: typeof saved.orbitalOutro === 'boolean' ? saved.orbitalOutro : DEFAULT_SETTINGS.orbitalOutro,
-      vibration: typeof saved.vibration === 'boolean' ? saved.vibration : DEFAULT_SETTINGS.vibration,
+      openEyes: typeof merged.openEyes === 'boolean' ? merged.openEyes : DEFAULT_SETTINGS.openEyes,
+      openingChime: typeof merged.openingChime === 'boolean' ? merged.openingChime : DEFAULT_SETTINGS.openingChime,
+      halfwayPing: typeof merged.halfwayPing === 'boolean' ? merged.halfwayPing : DEFAULT_SETTINGS.halfwayPing,
+      closingChime: typeof merged.closingChime === 'boolean' ? merged.closingChime : DEFAULT_SETTINGS.closingChime,
+      orbitalOutro: typeof merged.orbitalOutro === 'boolean' ? merged.orbitalOutro : DEFAULT_SETTINGS.orbitalOutro,
+      vibration: typeof merged.vibration === 'boolean' ? merged.vibration : DEFAULT_SETTINGS.vibration,
       volume,
     };
   }
@@ -156,6 +165,93 @@
 
   function saveHistory(history) {
     safeWriteJSON(STORAGE_KEYS.history, history);
+  }
+
+  function stripReloadParam() {
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('_r')) return;
+      url.searchParams.delete('_r');
+      const cleanUrl = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(window.history.state, '', cleanUrl);
+    } catch {
+      // Ignore History API errors in restricted contexts
+    }
+  }
+
+  function reloadFresh() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('_r', String(Date.now()));
+    window.location.replace(url.toString());
+  }
+
+  async function checkConnectivity() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return false;
+    }
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = controller ? window.setTimeout(() => controller.abort(), 6000) : null;
+    try {
+      const res = await fetch('./index.html', {
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined,
+      });
+      return Boolean(res && res.ok);
+    } catch {
+      return false;
+    } finally {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    }
+  }
+
+  async function unregisterAppServiceWorkers() {
+    if (!('serviceWorker' in navigator) || typeof navigator.serviceWorker.getRegistrations !== 'function') {
+      return;
+    }
+    try {
+      const appBaseUrl = new URL('./', window.location.href).href;
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(
+        regs
+          .filter((reg) => reg.scope === appBaseUrl)
+          .map((reg) => reg.unregister())
+      );
+    } catch {
+      // Ignore unregister errors in unsupported or restricted contexts
+    }
+  }
+
+  async function deleteAppCaches() {
+    if (typeof caches === 'undefined' || typeof caches.keys !== 'function') {
+      return;
+    }
+    try {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX))
+          .map((key) => caches.delete(key))
+      );
+    } catch {
+      // Ignore cache API errors in unsupported or restricted contexts
+    }
+  }
+
+  function clearAppStorage() {
+    try {
+      const keysToRemove = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith(STORAGE_PREFIX)) {
+          keysToRemove.push(key);
+        }
+      }
+      for (const key of keysToRemove) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
   }
 
   function triggerVibration(pattern) {
@@ -1589,6 +1685,14 @@
     volumeReadout: document.getElementById('volume-readout'),
     btnTestChime: document.getElementById('btn-test-chime'),
     btnPreviewOutro: document.getElementById('btn-preview-outro'),
+    btnUpdateApp: document.getElementById('btn-update-app'),
+    updateAppStatus: document.getElementById('update-app-status'),
+    btnFullReset: document.getElementById('btn-full-reset'),
+    fullResetConfirm: document.getElementById('full-reset-confirm'),
+    btnResetExportBackup: document.getElementById('btn-reset-export-backup'),
+    btnFullResetConfirm: document.getElementById('btn-full-reset-confirm'),
+    btnFullResetCancel: document.getElementById('btn-full-reset-cancel'),
+    fullResetStatus: document.getElementById('full-reset-status'),
     srStatus: document.getElementById('sr-status'),
   };
 
@@ -1616,6 +1720,7 @@
   let peekTimer = null;
   let openSheet = null;
   let activeNoticeTimer = null;
+  let isAppActionRunning = false;
 
   // Initialize SVG progress arc
   el.arcProgress.style.strokeDasharray = `${ARC_CIRCUMFERENCE}`;
@@ -2110,18 +2215,18 @@
     el.historySummary.textContent = `${totalDays} ${totalDays === 1 ? 'day' : 'days'} · ${totalMins} min`;
   }
 
-  function exportHistoryJson() {
+  function exportHistoryJson({ onExported = () => showHistoryNotice('Backup exported.') } = {}) {
     const payload = JSON.stringify(history, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'haleakala-history.json';
+    a.download = `${APP_ID}-history.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showHistoryNotice('Backup exported.');
+    if (typeof onExported === 'function') onExported();
   }
 
   function importHistoryJsonFile(file) {
@@ -2155,6 +2260,93 @@
   }
 
   /* -------------------------------------------------------------------------
+   * App Data & Updates (Scoped strictly to APP_ID)
+   * ---------------------------------------------------------------------- */
+  function setAppActionBusy(busy) {
+    el.btnUpdateApp.disabled = busy;
+    el.btnFullReset.disabled = busy;
+    el.btnFullResetConfirm.disabled = busy;
+    el.btnFullResetCancel.disabled = busy;
+  }
+
+  function setInlineStatus(targetEl, msg) {
+    targetEl.textContent = msg;
+    targetEl.hidden = !msg;
+    if (msg) announce(msg);
+  }
+
+  function resetFullResetConfirmUI() {
+    el.fullResetConfirm.hidden = true;
+    el.btnFullReset.setAttribute('aria-expanded', 'false');
+  }
+
+  async function handleUpdateApp() {
+    if (isAppActionRunning) return;
+    isAppActionRunning = true;
+    setAppActionBusy(true);
+    resetFullResetConfirmUI();
+    setInlineStatus(el.fullResetStatus, '');
+    setInlineStatus(el.updateAppStatus, 'Checking connection…');
+
+    try {
+      const online = await checkConnectivity();
+      if (!online) {
+        setInlineStatus(el.updateAppStatus, "Offline — couldn't update right now");
+        return;
+      }
+
+      setInlineStatus(el.updateAppStatus, 'Updating…');
+      await unregisterAppServiceWorkers();
+      await deleteAppCaches();
+      reloadFresh();
+    } finally {
+      isAppActionRunning = false;
+      setAppActionBusy(false);
+    }
+  }
+
+  async function handleFullResetConfirm() {
+    if (isAppActionRunning) return;
+    isAppActionRunning = true;
+    setAppActionBusy(true);
+    setInlineStatus(el.updateAppStatus, '');
+    setInlineStatus(el.fullResetStatus, 'Resetting…');
+
+    try {
+      clearAppStorage();
+      const online = await checkConnectivity();
+      if (online) {
+        await unregisterAppServiceWorkers();
+        await deleteAppCaches();
+        reloadFresh();
+        return;
+      }
+
+      // Offline: keep cached app files intact so the app continues to open offline
+      settings = { ...DEFAULT_SETTINGS };
+      history = {};
+      sessionDurationMs = settings.durationMin * 60000;
+      remainingMs = sessionDurationMs;
+      activeCompletedMin = settings.durationMin;
+      halfwayFired = false;
+      sessionLogged = false;
+      isPreviewOutro = false;
+      pendingEarlyMinutes = 0;
+
+      if (appState !== 'home') {
+        returnHomeFromSession();
+      }
+      syncSettingsUI();
+      renderHistory();
+      resetFullResetConfirmUI();
+      setInlineStatus(el.fullResetStatus, 'Local data cleared. Connect to the internet to refresh cached files.');
+    } finally {
+      isAppActionRunning = false;
+      setAppActionBusy(false);
+    }
+  }
+
+  /* -------------------------------------------------------------------------
    * Bottom Sheets
    * ---------------------------------------------------------------------- */
   function openBottomSheet(sheetEl) {
@@ -2167,6 +2359,11 @@
       el.btnHistory.setAttribute('aria-expanded', 'true');
     } else if (sheetEl === el.sheetSettings) {
       syncSettingsUI();
+      resetFullResetConfirmUI();
+      if (!isAppActionRunning) {
+        setInlineStatus(el.updateAppStatus, '');
+        setInlineStatus(el.fullResetStatus, '');
+      }
       el.btnSettings.setAttribute('aria-expanded', 'true');
     }
 
@@ -2187,6 +2384,11 @@
     el.btnHistory.setAttribute('aria-expanded', 'false');
     el.btnSettings.setAttribute('aria-expanded', 'false');
     el.clearConfirmRow.hidden = true;
+    resetFullResetConfirmUI();
+    if (!isAppActionRunning) {
+      setInlineStatus(el.updateAppStatus, '');
+      setInlineStatus(el.fullResetStatus, '');
+    }
 
     window.setTimeout(() => {
       if (!openSheet) {
@@ -2336,6 +2538,26 @@
 
   el.btnPreviewOutro.addEventListener('click', previewOrbitalOutro);
 
+  // App Data & Updates controls
+  el.btnUpdateApp.addEventListener('click', handleUpdateApp);
+  el.btnFullReset.addEventListener('click', () => {
+    const opening = el.fullResetConfirm.hidden;
+    el.fullResetConfirm.hidden = !opening;
+    el.btnFullReset.setAttribute('aria-expanded', String(opening));
+    if (opening) {
+      setInlineStatus(el.updateAppStatus, '');
+      setInlineStatus(el.fullResetStatus, '');
+      el.fullResetConfirm.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  el.btnResetExportBackup.addEventListener('click', () => {
+    exportHistoryJson({
+      onExported: () => setInlineStatus(el.fullResetStatus, 'Backup exported.'),
+    });
+  });
+  el.btnFullResetCancel.addEventListener('click', resetFullResetConfirmUI);
+  el.btnFullResetConfirm.addEventListener('click', handleFullResetConfirm);
+
   // Visibility & resize handling
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -2391,6 +2613,7 @@
   };
 
   // Boot
+  stripReloadParam();
   syncSettingsUI();
   renderHistory();
 })();

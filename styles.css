@@ -1136,6 +1136,131 @@ body[data-state="complete"] .top-bar {
   border-color: rgba(212, 155, 117, 0.34);
 }
 
+/* App Data & Updates section */
+.app-data-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(232, 237, 245, 0.08);
+}
+
+.settings-section-title {
+  font-size: 0.74rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.app-data-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-data-reset-item {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(232, 237, 245, 0.06);
+}
+
+.app-data-btn {
+  width: 100%;
+  padding: 0 16px;
+}
+
+.app-data-btn:disabled,
+.btn-caution-confirm:disabled {
+  opacity: 0.52;
+  cursor: wait;
+  pointer-events: none;
+}
+
+.app-data-helper {
+  font-size: 0.74rem;
+  font-weight: 300;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.app-data-status {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--accent-amber);
+  padding: 2px 4px 0;
+}
+
+.btn-caution {
+  color: rgba(235, 188, 176, 0.8);
+  background: rgba(186, 102, 86, 0.07);
+  border-color: rgba(196, 114, 96, 0.24);
+}
+
+.btn-caution:hover {
+  color: #f4dad2;
+  background: rgba(186, 102, 86, 0.16);
+  border-color: rgba(196, 114, 96, 0.44);
+}
+
+.app-reset-confirm {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(186, 102, 86, 0.08);
+  border: 1px solid rgba(196, 114, 96, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-reset-confirm-text {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.app-reset-backup-btn {
+  align-self: flex-start;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  color: var(--accent-amber);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 2px 0;
+  transition: color 0.2s var(--ease-calm);
+}
+
+.app-reset-backup-btn:hover {
+  color: #f0d5be;
+}
+
+.app-reset-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.btn-caution-confirm {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: #f6e4de;
+  background: rgba(186, 102, 86, 0.28);
+  border: 1px solid rgba(196, 114, 96, 0.56);
+  transition: background 0.2s var(--ease-calm), border-color 0.2s var(--ease-calm);
+}
+
+.btn-caution-confirm:hover {
+  background: rgba(186, 102, 86, 0.38);
+  border-color: rgba(214, 128, 108, 0.7);
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .settle-halo {

@@ -277,6 +277,32 @@
         <button id="btn-test-chime" class="btn-subtle" type="button">Test chime</button>
         <button id="btn-preview-outro" class="btn-subtle" type="button">Preview outro</button>
       </div>
+
+      <section class="settings-section app-data-section" aria-labelledby="app-data-heading">
+        <h3 id="app-data-heading" class="settings-section-title">App Data &amp; Updates</h3>
+
+        <div class="app-data-item">
+          <button id="btn-update-app" class="btn-subtle app-data-btn" type="button">Update app (clear cache)</button>
+          <p class="app-data-helper">Pulls the latest version. Keeps your saved data.</p>
+          <p id="update-app-status" class="app-data-status" role="status" aria-live="polite" hidden></p>
+        </div>
+
+        <div class="app-data-item app-data-reset-item">
+          <button id="btn-full-reset" class="btn-subtle app-data-btn btn-caution" type="button" aria-expanded="false" aria-controls="full-reset-confirm">Full reset (data &amp; cache)</button>
+          <p class="app-data-helper">Erases this app's saved data and cached files.</p>
+
+          <div id="full-reset-confirm" class="app-reset-confirm" hidden>
+            <p class="app-reset-confirm-text">Erase saved data and cached files for Haleakalā?</p>
+            <button id="btn-reset-export-backup" class="app-reset-backup-btn" type="button">Export backup first</button>
+            <div class="app-reset-confirm-actions">
+              <button id="btn-full-reset-cancel" class="btn-ghost" type="button">Cancel</button>
+              <button id="btn-full-reset-confirm" class="btn-caution-confirm" type="button">Reset app</button>
+            </div>
+          </div>
+
+          <p id="full-reset-status" class="app-data-status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </section>
     </div>
   </aside>
 

@@ -1,5 +1,7 @@
 /* Haleakalā Service Worker — offline cache-first with relative paths */
-const CACHE_VERSION = 'haleakala-v1';
+const APP_ID = 'haleakala';
+const CACHE_PREFIX = `${APP_ID}-`;
+const CACHE_VERSION = `${CACHE_PREFIX}v2`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -18,7 +20,7 @@ const PRECACHE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .then((cache) => cache.addAll(PRECACHE_ASSETS.map((asset) => new Request(asset, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -28,7 +30,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => key !== CACHE_VERSION)
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_VERSION)
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -42,34 +44,39 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Let explicit cache-bypassing requests (e.g. connectivity checks) hit the network directly
+  if (request.cache === 'no-store') return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html').then((cached) => {
-        if (cached) return cached;
-        return fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_VERSION).then((cache) => cache.put('./index.html', copy));
-            }
-            return response;
-          })
-          .catch(() => caches.match('./'));
-      })
+      caches.open(CACHE_VERSION).then((cache) =>
+        cache.match('./index.html').then((cached) => {
+          if (cached) return cached;
+          return fetch(request)
+            .then((response) => {
+              if (response && response.ok) {
+                cache.put('./index.html', response.clone());
+              }
+              return response;
+            })
+            .catch(() => cache.match('./'));
+        })
+      )
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response && response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
-    })
+    caches.open(CACHE_VERSION).then((cache) =>
+      cache.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            cache.put(request, response.clone());
+          }
+          return response;
+        });
+      })
+    )
   );
 });
