@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="A minimalist, offline-capable meditation timer set atop Haleakalā summit at night, with procedural singing-bowl audio and a quiet orbital zoom-out.">
+  <meta name="theme-color" content="#060b19">
+  <meta name="color-scheme" content="dark">
+
+  <!-- iOS Home Screen PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Haleakalā">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <title>Haleakalā</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-state="home">
+  <!-- Unified full-bleed scene canvas: summit → Maui → low Earth orbit -->
+  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+
+  <!-- Centered mobile-first interactive shell -->
+  <div id="app" class="app-shell">
+    <header id="top-bar" class="top-bar">
+      <button id="btn-history" class="icon-btn" type="button" aria-label="Open history" aria-controls="sheet-history" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.25"/>
+          <path d="M12 7.75v4.5l3 1.75"/>
+        </svg>
+      </button>
+
+      <h1 class="wordmark">Haleakalā</h1>
+
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="Open settings" aria-controls="sheet-settings" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <circle cx="9" cy="7" r="2.1" fill="#060b19"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <circle cx="15" cy="12" r="2.1" fill="#060b19"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+          <circle cx="10.5" cy="17" r="2.1" fill="#060b19"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="stage">
+      <!-- 1. Home / Setup View -->
+      <section id="view-home" class="view view-home is-active" aria-label="Meditation timer setup">
+        <div class="setup-center">
+          <div id="setup-display" class="time-display" aria-live="off">10:00</div>
+
+          <div class="preset-row" role="group" aria-label="Duration presets">
+            <button type="button" class="preset-pill" data-minutes="5" aria-pressed="false">5 min</button>
+            <button type="button" class="preset-pill is-selected" data-minutes="10" aria-pressed="true">10 min</button>
+            <button type="button" class="preset-pill" data-minutes="15" aria-pressed="false">15 min</button>
+          </div>
+
+          <div class="stepper" role="group" aria-label="Adjust minutes">
+            <button id="btn-dec" class="stepper-btn" type="button" aria-label="Decrease duration by 1 minute">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <line x1="4.5" y1="10" x2="15.5" y2="10"/>
+              </svg>
+            </button>
+            <label class="stepper-input-wrap" for="custom-minutes">
+              <input id="custom-minutes" class="stepper-input" type="number" min="1" max="90" step="1" value="10" inputmode="numeric" aria-label="Custom duration in minutes">
+              <span class="stepper-unit">min</span>
+            </label>
+            <button id="btn-inc" class="stepper-btn" type="button" aria-label="Increase duration by 1 minute">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <line x1="10" y1="4.5" x2="10" y2="15.5"/>
+                <line x1="4.5" y1="10" x2="15.5" y2="10"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-action-zone">
+          <button id="btn-begin" class="btn-begin" type="button">Begin</button>
+        </div>
+      </section>
+
+      <!-- 2. Active Session View -->
+      <section id="view-session" class="view view-session" aria-label="Active meditation session" hidden>
+        <div id="session-stage" class="session-stage">
+          <!-- Settle-in pulse -->
+          <div id="settle-indicator" class="settle-indicator" hidden>
+            <span class="settle-halo" aria-hidden="true"></span>
+            <span class="settle-text">Settle in</span>
+            <span id="settle-count" class="settle-count" aria-hidden="true">5</span>
+          </div>
+
+          <!-- Whisper-thin celestial progress arc (prominent in Open-Eyes mode) -->
+          <svg id="celestial-arc" class="celestial-arc" viewBox="0 0 240 240" aria-hidden="true">
+            <defs>
+              <radialGradient id="dotGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f0d5be" stop-opacity="0.95"/>
+                <stop offset="45%" stop-color="#d49b75" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#d49b75" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle class="arc-track" cx="120" cy="120" r="102" fill="none" stroke-width="1"/>
+            <circle id="arc-progress" class="arc-progress" cx="120" cy="120" r="102" fill="none" stroke-width="1.25" stroke-linecap="round" transform="rotate(-90 120 120)"/>
+            <circle id="arc-dot-glow" class="arc-dot-glow" cx="120" cy="18" r="11" fill="url(#dotGlow)" opacity="0"/>
+            <circle id="arc-dot" class="arc-dot" cx="120" cy="18" r="2.2" fill="#f3e6da" opacity="0"/>
+          </svg>
+
+          <!-- Countdown digits (faded smoothly when open-eyes mode is active) -->
+          <div id="session-display" class="time-display session-display" aria-live="off">10:00</div>
+          <div id="paused-label" class="paused-label" hidden>Paused</div>
+        </div>
+
+        <!-- Subtle floating session controls (reveal on tap, auto-hide during sit) -->
+        <div id="session-controls" class="session-controls is-visible" role="group" aria-label="Session controls">
+          <button id="btn-toggle-open-eyes" class="control-pill" type="button" aria-pressed="false" aria-label="Toggle open-eyes mode">
+            <svg class="icon-eye-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/>
+              <circle cx="12" cy="12" r="2.6"/>
+            </svg>
+            <svg class="icon-eye-closed" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3l18 18"/>
+              <path d="M10.6 6.2A10.7 10.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.1 3.9"/>
+              <path d="M6.4 8.2A16.8 16.8 0 0 0 2.5 12s3.5 6 9.5 6c1.4 0 2.6-.3 3.7-.7"/>
+            </svg>
+            <span id="open-eyes-label">Digits</span>
+          </button>
+
+          <button id="btn-pause" class="control-pill control-pill-primary" type="button">Pause</button>
+          <button id="btn-end" class="control-pill" type="button">End</button>
+        </div>
+
+        <!-- Quiet early-end save prompt (only shown if ending early after ≥ 1 min) -->
+        <div id="early-end-prompt" class="early-end-card" role="dialog" aria-modal="false" aria-labelledby="early-end-title" hidden>
+          <p id="early-end-title" class="early-end-title">Sat for 1 min</p>
+          <div class="early-end-actions">
+            <button id="btn-save-early" class="btn-subtle-accent" type="button">Save 1 min</button>
+            <button id="btn-discard-early" class="btn-ghost" type="button">Discard</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Completion / Orbital Rest Overlay -->
+      <section id="view-complete" class="view view-complete" aria-label="Session complete" hidden>
+        <div class="complete-inner">
+          <p id="complete-summary" class="complete-summary">Complete · 10 min</p>
+          <div class="complete-actions">
+            <button id="btn-done" class="btn-done" type="button">Done</button>
+            <button id="btn-replay" class="icon-btn replay-btn" type="button" aria-label="Replay orbital outro" title="Replay outro">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4L4.5 8.8"/>
+                <path d="M4.5 4.8v4h4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Gentle tap-to-skip hint shown subtly only during the first moments of orbital zoom -->
+    <div id="skip-hint" class="skip-hint" aria-hidden="true">Tap to settle</div>
+  </div>
+
+  <!-- Backdrop for bottom sheets -->
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+
+  <!-- History Bottom Sheet (strictly backward-looking, no streaks) -->
+  <aside id="sheet-history" class="sheet" role="dialog" aria-modal="true" aria-labelledby="history-title" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 id="history-title" class="sheet-title">History</h2>
+      <button id="btn-close-history" class="icon-btn sheet-close" type="button" aria-label="Close history">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet-body">
+      <p class="sheet-caption">Past 28 days</p>
+      <div id="history-weekdays" class="history-weekdays" aria-hidden="true"></div>
+      <div id="history-grid" class="history-grid" role="list" aria-label="Past 28 days meditation log"></div>
+      <div class="history-legend" aria-hidden="true">
+        <span class="legend-item"><span class="legend-dot is-empty"></span>Quiet</span>
+        <span class="legend-item"><span class="legend-dot is-light"></span>1–9 min</span>
+        <span class="legend-item"><span class="legend-dot is-deep"></span>10+ min</span>
+      </div>
+      <p id="history-summary" class="history-summary">0 days · 0 min</p>
+      <p id="history-notice" class="history-notice" role="status" aria-live="polite" hidden></p>
+    </div>
+
+    <footer class="sheet-footer history-footer">
+      <div class="history-actions-row">
+        <button id="btn-export-json" class="btn-ghost" type="button">Export JSON</button>
+        <button id="btn-import-json" class="btn-ghost" type="button">Import JSON</button>
+        <input id="input-import-file" type="file" accept="application/json,.json" hidden>
+        <button id="btn-clear-data" class="btn-ghost btn-clear" type="button">Clear data</button>
+      </div>
+      <div id="clear-confirm-row" class="clear-confirm-row" hidden>
+        <span class="clear-confirm-text">Clear all saved days?</span>
+        <button id="btn-clear-confirm" class="btn-clear-confirm" type="button">Clear</button>
+        <button id="btn-clear-cancel" class="btn-ghost" type="button">Cancel</button>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- Settings Bottom Sheet -->
+  <aside id="sheet-settings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 id="settings-title" class="sheet-title">Settings</h2>
+      <button id="btn-close-settings" class="icon-btn sheet-close" type="button" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sheet-body settings-list">
+      <div class="setting-row">
+        <span class="setting-label">Settle-in delay</span>
+        <div class="segmented" role="group" aria-label="Settle-in delay">
+          <button type="button" class="seg-btn" data-settle="0" aria-pressed="false">0s</button>
+          <button type="button" class="seg-btn is-selected" data-settle="5" aria-pressed="true">5s</button>
+          <button type="button" class="seg-btn" data-settle="10" aria-pressed="false">10s</button>
+        </div>
+      </div>
+
+      <label class="setting-row setting-toggle-row" for="opt-open-eyes">
+        <span class="setting-label">Open-eyes mode <small class="setting-sub">Hide countdown digits</small></span>
+        <input id="opt-open-eyes" class="switch-input" type="checkbox">
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-toggle-row" for="opt-open-chime">
+        <span class="setting-label">Opening chime</span>
+        <input id="opt-open-chime" class="switch-input" type="checkbox" checked>
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-toggle-row" for="opt-halfway-ping">
+        <span class="setting-label">Halfway ping</span>
+        <input id="opt-halfway-ping" class="switch-input" type="checkbox">
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-toggle-row" for="opt-close-chime">
+        <span class="setting-label">Closing chime</span>
+        <input id="opt-close-chime" class="switch-input" type="checkbox" checked>
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-toggle-row" for="opt-orbital-outro">
+        <span class="setting-label">Orbital outro <small class="setting-sub">Music &amp; zoom-out</small></span>
+        <input id="opt-orbital-outro" class="switch-input" type="checkbox" checked>
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-toggle-row" for="opt-vibration">
+        <span class="setting-label">Vibration cue <small class="setting-sub">When supported</small></span>
+        <input id="opt-vibration" class="switch-input" type="checkbox">
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="setting-row setting-volume-row" for="opt-volume">
+        <span class="setting-label">Volume <span id="volume-readout" class="volume-readout">75%</span></span>
+        <input id="opt-volume" class="volume-slider" type="range" min="0" max="100" step="1" value="75">
+      </label>
+
+      <div class="settings-test-row">
+        <button id="btn-test-chime" class="btn-subtle" type="button">Test chime</button>
+        <button id="btn-preview-outro" class="btn-subtle" type="button">Preview outro</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Screen-reader live status -->
+  <div id="sr-status" class="sr-only" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

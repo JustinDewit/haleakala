@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#060b19"/>
+      <stop offset="48%" stop-color="#101d38"/>
+      <stop offset="74%" stop-color="#23334f"/>
+      <stop offset="100%" stop-color="#0b1222"/>
+    </linearGradient>
+    <radialGradient id="mAmber" cx="50%" cy="62%" r="36%">
+      <stop offset="0%" stop-color="#c27d58" stop-opacity="0.3"/>
+      <stop offset="60%" stop-color="#c27d58" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#c27d58" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mMoonGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e8edf5" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#e8edf5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mMwGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9cb7e0" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#8eaad6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#8eaad6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mSpeck" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f2c49b" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#d49b75" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#d49b75" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="mCrescent">
+      <rect width="512" height="512" fill="white"/>
+      <circle cx="316" cy="186" r="18" fill="black"/>
+    </mask>
+    <clipPath id="safeDisc">
+      <circle cx="256" cy="256" r="176"/>
+    </clipPath>
+  </defs>
+
+  <!-- Full-bleed safe background for adaptive masks -->
+  <rect width="512" height="512" fill="url(#mSky)"/>
+  <rect width="512" height="512" fill="url(#mAmber)"/>
+
+  <!-- Subtle distant stars across full canvas -->
+  <g fill="#e8edf5">
+    <circle cx="152" cy="166" r="1.7" opacity="0.65"/>
+    <circle cx="196" cy="136" r="1.4" opacity="0.5"/>
+    <circle cx="232" cy="184" r="1.9" opacity="0.78"/>
+    <circle cx="268" cy="150" r="1.3" opacity="0.5"/>
+    <circle cx="176" cy="224" r="1.3" opacity="0.42"/>
+    <circle cx="352" cy="176" r="1.4" opacity="0.54"/>
+    <circle cx="364" cy="228" r="1.5" opacity="0.58"/>
+    <circle cx="212" cy="244" r="1.1" opacity="0.38"/>
+    <circle cx="332" cy="254" r="1.1" opacity="0.36"/>
+  </g>
+
+  <!-- Focal artwork comfortably inside the central 72% maskable safe zone -->
+  <g clip-path="url(#safeDisc)">
+    <g transform="translate(236 202) rotate(-22) scale(1 0.28)">
+      <circle cx="0" cy="0" r="185" fill="url(#mMwGrad)"/>
+    </g>
+
+    <circle cx="306" cy="194" r="42" fill="url(#mMoonGlow)"/>
+    <circle cx="306" cy="194" r="18" fill="#e8edf5" opacity="0.92" mask="url(#mCrescent)"/>
+
+    <!-- Cloud sea -->
+    <path d="M64 304 Q124 282 184 294 T312 288 T448 296 L448 448 L64 448 Z" fill="#435775" opacity="0.72"/>
+    <path d="M64 322 Q138 304 206 316 T352 310 T448 320 L448 448 L64 448 Z" fill="#2c3e5b" opacity="0.88"/>
+
+    <!-- Warm coastal glow specks -->
+    <circle cx="242" cy="322" r="8" fill="url(#mSpeck)" opacity="0.72"/>
+    <circle cx="258" cy="326" r="9.5" fill="url(#mSpeck)" opacity="0.85"/>
+    <circle cx="272" cy="321" r="7" fill="url(#mSpeck)" opacity="0.68"/>
+
+    <!-- Volcanic summit ridge -->
+    <path d="M64 352 Q144 326 218 338 Q262 346 316 328 Q382 308 448 340 L448 448 L64 448 Z" fill="#1e1c28"/>
+    <path d="M64 374 Q162 338 234 360 Q284 376 348 350 Q402 328 448 358 L448 448 L64 448 Z" fill="#14131c"/>
+    <path d="M64 352 Q144 326 218 338 Q262 346 316 328 Q382 308 448 340" fill="none" stroke="#c27d58" stroke-width="1.3" opacity="0.22"/>
+  </g>
+</svg>

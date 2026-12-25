@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#060b19"/>
+      <stop offset="46%" stop-color="#101d38"/>
+      <stop offset="72%" stop-color="#23334f"/>
+      <stop offset="100%" stop-color="#182338"/>
+    </linearGradient>
+    <radialGradient id="amberRim" cx="50%" cy="68%" r="46%">
+      <stop offset="0%" stop-color="#c27d58" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#c27d58" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#c27d58" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloudFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a5e7d" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#263854" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="cloudNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a4e6c" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#1e2d45" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#24222f"/>
+      <stop offset="100%" stop-color="#16161f"/>
+    </linearGradient>
+    <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c1a24"/>
+      <stop offset="100%" stop-color="#111119"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e8edf5" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#e8edf5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mwGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9cb7e0" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#8eaad6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#8eaad6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="speckGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f2c49b" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#d49b75" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#d49b75" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="crescentMask">
+      <rect width="512" height="512" fill="white"/>
+      <circle cx="348" cy="146" r="24" fill="black"/>
+    </mask>
+    <clipPath id="roundClip">
+      <rect width="512" height="512" rx="108"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#roundClip)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+
+    <!-- Subtle diagonal Milky Way wash -->
+    <g transform="translate(220 175) rotate(-24) scale(1 0.28)">
+      <circle cx="0" cy="0" r="290" fill="url(#mwGrad)"/>
+    </g>
+
+    <!-- Horizon dusk-amber rim -->
+    <rect width="512" height="512" fill="url(#amberRim)"/>
+
+    <!-- Delicate stars -->
+    <g fill="#e8edf5">
+      <circle cx="96" cy="108" r="1.8" opacity="0.72"/>
+      <circle cx="148" cy="78" r="1.4" opacity="0.5"/>
+      <circle cx="192" cy="142" r="2.1" opacity="0.82"/>
+      <circle cx="238" cy="96" r="1.5" opacity="0.58"/>
+      <circle cx="282" cy="184" r="1.6" opacity="0.62"/>
+      <circle cx="122" cy="212" r="1.5" opacity="0.48"/>
+      <circle cx="172" cy="242" r="1.2" opacity="0.38"/>
+      <circle cx="404" cy="112" r="1.6" opacity="0.6"/>
+      <circle cx="430" cy="192" r="1.9" opacity="0.7"/>
+      <circle cx="382" cy="236" r="1.3" opacity="0.42"/>
+      <circle cx="268" cy="128" r="1.1" opacity="0.42"/>
+      <circle cx="72" cy="176" r="1.3" opacity="0.46"/>
+      <circle cx="308" cy="72" r="1.3" opacity="0.45"/>
+      <circle cx="418" cy="252" r="1.1" opacity="0.32"/>
+    </g>
+
+    <!-- Warm starlight crescent moon -->
+    <circle cx="336" cy="156" r="54" fill="url(#moonGlow)"/>
+    <circle cx="336" cy="156" r="24" fill="#e8edf5" opacity="0.92" mask="url(#crescentMask)"/>
+
+    <!-- Layered cloud sea beneath summit -->
+    <path d="M0 326 Q66 300 132 316 T276 310 T408 318 T512 308 L512 512 L0 512 Z" fill="url(#cloudFar)"/>
+    <path d="M0 348 Q84 328 168 342 T340 336 T512 346 L512 512 L0 512 Z" fill="url(#cloudNear)"/>
+
+    <!-- Subtle faint coastal glow specks peeking through cloud gap -->
+    <circle cx="238" cy="356" r="9" fill="url(#speckGlow)" opacity="0.7"/>
+    <circle cx="256" cy="360" r="11" fill="url(#speckGlow)" opacity="0.82"/>
+    <circle cx="272" cy="355" r="8" fill="url(#speckGlow)" opacity="0.65"/>
+
+    <!-- Volcanic Haleakalā basalt ridges -->
+    <path d="M0 398 Q92 362 184 378 Q242 388 308 368 Q396 340 512 382 L512 512 L0 512 Z" fill="url(#ridgeFar)"/>
+    <path d="M0 426 Q118 378 216 408 Q286 430 374 398 Q446 372 512 404 L512 512 L0 512 Z" fill="url(#ridgeNear)"/>
+
+    <!-- Delicate atmospheric horizon rim highlight -->
+    <path d="M0 398 Q92 362 184 378 Q242 388 308 368 Q396 340 512 382" fill="none" stroke="#c27d58" stroke-width="1.5" opacity="0.22"/>
+  </g>
+</svg>
