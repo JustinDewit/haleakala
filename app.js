@@ -1113,38 +1113,44 @@
       const w = this.width;
       const h = this.height;
 
-      // 1. Sky-to-space continuous layered gradient
+      // 1. Sky-to-space continuous layered gradient (just-after-sunset civil twilight -> space)
       const spaceMix = smoothstep(0.18, 0.88, z);
-      const topCol = lerpHex('#060b19', '#03060f', spaceMix);
-      const midCol = lerpHex('#101d38', '#060c1b', spaceMix);
-      const botCol = lerpHex('#23334f', '#0a1428', spaceMix);
+      const topCol = lerpHex('#244584', '#03060f', spaceMix);
+      const upperCol = lerpHex('#43629e', '#050a18', spaceMix);
+      const midCol = lerpHex('#8d6b8e', '#060c1b', spaceMix);
+      const glowCol = lerpHex('#dc8874', '#091124', spaceMix);
+      const botCol = lerpHex('#f5b878', '#0a1428', spaceMix);
+      const baseCol = lerpHex('#4e374d', '#050914', spaceMix);
 
       const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
       skyGrad.addColorStop(0, topCol);
+      skyGrad.addColorStop(0.25, upperCol);
       skyGrad.addColorStop(0.46, midCol);
-      skyGrad.addColorStop(0.76, botCol);
-      skyGrad.addColorStop(1, lerpHex('#131b2c', '#050914', spaceMix));
+      skyGrad.addColorStop(0.61, glowCol);
+      skyGrad.addColorStop(0.74, botCol);
+      skyGrad.addColorStop(1, baseCol);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Subtle diagonal Milky Way dust wash
-      const mwAlpha = lerp(0.92, 1.0, smoothstep(0.4, 0.9, z));
+      // 2. Subtle diagonal Milky Way dust wash (whisper-faint at twilight, blooming into orbit)
+      const mwAlpha = lerp(0.14, 1.0, smoothstep(0.28, 0.85, z));
       ctx.save();
       ctx.globalAlpha = mwAlpha;
       const mwShiftY = -h * 0.05 * z;
       ctx.drawImage(this.milkyWayCanvas, 0, mwShiftY, w, h);
       ctx.restore();
 
-      // 3. Stars: summit layer + crisper deeper orbital layer
+      // 3. Stars: earliest bright stars near cobalt zenith at twilight -> full orbital field
       const starCrisp = smoothstep(0.45, 0.92, z);
       for (const s of this.starsSummit) {
         const twinkle = reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(timeSec * s.speed + s.phase);
         const sy = (s.y - z * 0.065) * h;
         if (sy < -4 || sy > h * 0.64) continue;
-        // Fade gently near lower atmospheric haze band when near summit
-        const horizonFade = lerp(1 - smoothstep(0.46, 0.63, s.y), 1, starCrisp);
+        // Fade gently near lower twilight glow band when near summit
+        const horizonFade = lerp(1 - smoothstep(0.18, 0.44, s.y), 1, starCrisp);
+        const brightBoost = s.r > 1.3 ? lerp(1.55, 1.0, starCrisp) : 1;
         const radius = s.r * lerp(1.0, 0.92, starCrisp);
-        const alpha = clamp(s.a * twinkle * horizonFade * lerp(0.92, 1.15, starCrisp), 0, 1);
+        const alpha = clamp(s.a * twinkle * horizonFade * lerp(0.38, 1.15, starCrisp) * brightBoost, 0, 1);
         if (alpha < 0.01) continue;
         ctx.fillStyle = `rgba(${s.tint}, ${alpha.toFixed(3)})`;
         ctx.beginPath();
@@ -1163,27 +1169,47 @@
         }
       }
 
-      // 4. Residual dusk-amber horizon rim glow (summit -> fading above cloud deck)
-      const duskAlpha = 1 - smoothstep(0.05, 0.42, z);
+      // 4. Luminous post-sunset horizon afterglow (summit -> fading above cloud deck)
+      const duskAlpha = 1 - smoothstep(0.05, 0.44, z);
       if (duskAlpha > 0.005) {
-        const horizonY = h * (0.61 + z * 0.45);
-        const duskGrad = ctx.createRadialGradient(w * 0.52, horizonY, w * 0.04, w * 0.52, horizonY, Math.max(w * 0.82, h * 0.42));
-        duskGrad.addColorStop(0, `rgba(194, 125, 88, ${(0.3 * duskAlpha).toFixed(3)})`);
-        duskGrad.addColorStop(0.42, `rgba(194, 125, 88, ${(0.1 * duskAlpha).toFixed(3)})`);
-        duskGrad.addColorStop(1, 'rgba(194, 125, 88, 0)');
+        const horizonY = h * (0.66 + z * 0.45);
+        const bandTop = horizonY - h * 0.22;
+        const bandBot = horizonY + h * 0.14;
+        const bandGrad = ctx.createLinearGradient(0, bandTop, 0, bandBot);
+        bandGrad.addColorStop(0, 'rgba(252, 174, 118, 0)');
+        bandGrad.addColorStop(0.58, `rgba(252, 174, 118, ${(0.26 * duskAlpha).toFixed(3)})`);
+        bandGrad.addColorStop(1, 'rgba(252, 174, 118, 0)');
+        ctx.fillStyle = bandGrad;
+        ctx.fillRect(0, bandTop, w, bandBot - bandTop);
+
+        const duskGrad = ctx.createRadialGradient(w * 0.50, horizonY, w * 0.04, w * 0.50, horizonY, Math.max(w * 0.9, h * 0.46));
+        duskGrad.addColorStop(0, `rgba(255, 232, 182, ${(0.66 * duskAlpha).toFixed(3)})`);
+        duskGrad.addColorStop(0.26, `rgba(252, 182, 122, ${(0.44 * duskAlpha).toFixed(3)})`);
+        duskGrad.addColorStop(0.56, `rgba(226, 126, 114, ${(0.20 * duskAlpha).toFixed(3)})`);
+        duskGrad.addColorStop(1, 'rgba(180, 102, 122, 0)');
         ctx.fillStyle = duskGrad;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 5. Moonlit dark ocean & stylized Maui + Hawaiian chain reveal (3-11 s)
+      // 5. Twilight Pacific Ocean & stylized Maui + Hawaiian chain reveal (3-11 s)
       const oceanAlpha = smoothstep(0.10, 0.34, z) * (1 - smoothstep(0.72, 0.92, z));
       if (oceanAlpha > 0.005) {
         const oceanGrad = ctx.createRadialGradient(w * 0.48, h * 0.56, w * 0.04, w * 0.5, h * 0.56, Math.max(w, h) * 0.85);
-        oceanGrad.addColorStop(0, `rgba(24, 42, 74, ${(oceanAlpha * 0.96).toFixed(3)})`);
-        oceanGrad.addColorStop(0.62, `rgba(11, 21, 42, ${(oceanAlpha * 0.98).toFixed(3)})`);
-        oceanGrad.addColorStop(1, `rgba(5, 11, 24, ${(oceanAlpha * 0.94).toFixed(3)})`);
+        oceanGrad.addColorStop(0, `rgba(52, 86, 136, ${(oceanAlpha * 0.96).toFixed(3)})`);
+        oceanGrad.addColorStop(0.62, `rgba(24, 44, 82, ${(oceanAlpha * 0.98).toFixed(3)})`);
+        oceanGrad.addColorStop(1, `rgba(10, 18, 38, ${(oceanAlpha * 0.94).toFixed(3)})`);
         ctx.fillStyle = oceanGrad;
         ctx.fillRect(0, 0, w, h);
+
+        const oceanSunset = oceanAlpha * (1 - smoothstep(0.32, 0.72, z));
+        if (oceanSunset > 0.005) {
+          const sheenGrad = ctx.createRadialGradient(w * 0.22, h * 0.62, w * 0.02, w * 0.22, h * 0.62, Math.max(w, h) * 0.68);
+          sheenGrad.addColorStop(0, `rgba(238, 146, 108, ${(0.24 * oceanSunset).toFixed(3)})`);
+          sheenGrad.addColorStop(0.5, `rgba(176, 108, 134, ${(0.10 * oceanSunset).toFixed(3)})`);
+          sheenGrad.addColorStop(1, 'rgba(176, 108, 134, 0)');
+          ctx.fillStyle = sheenGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
 
         this.drawHawaiiChain(ctx, z, oceanAlpha);
       }
@@ -1198,7 +1224,7 @@
       const gapAlpha = 1 - smoothstep(0.06, 0.28, z);
       if (gapAlpha > 0.005) {
         const coastBaseY = h * (0.715 + z * 0.55);
-        ctx.fillStyle = `rgba(18, 26, 41, ${(0.82 * gapAlpha).toFixed(3)})`;
+        ctx.fillStyle = `rgba(68, 56, 84, ${(0.76 * gapAlpha).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(0, h);
         ctx.lineTo(0, coastBaseY + 26);
@@ -1268,9 +1294,10 @@
         const rx = puff.w * w * lerp(1.18, 1.48, peel);
         const ry = puff.h * h * lerp(1.08, 0.62, peel);
 
-        const cTop = layerIdx === 0 ? '82, 102, 134' : layerIdx === 1 ? '60, 78, 110' : '42, 60, 88';
-        const cBot = layerIdx === 0 ? '48, 66, 94' : '28, 42, 64';
-        const effAlpha = puff.a * alpha * gapDim * 1.15;
+        const cTop = layerIdx === 0 ? '255, 208, 162' : layerIdx === 1 ? '238, 168, 148' : '184, 132, 146';
+        const cBot = layerIdx === 0 ? '208, 136, 130' : layerIdx === 1 ? '144, 104, 140' : '92, 78, 114';
+        const cEdge = layerIdx === 0 ? '178, 112, 124' : layerIdx === 1 ? '116, 88, 128' : '72, 64, 98';
+        const effAlpha = clamp(puff.a * alpha * gapDim * 1.25, 0, 1);
 
         ctx.save();
         ctx.translate(px, py);
@@ -1279,7 +1306,7 @@
         const grad = ctx.createRadialGradient(0, -rx * 0.18, rx * 0.04, 0, 0, rx);
         grad.addColorStop(0, `rgba(${cTop}, ${effAlpha.toFixed(3)})`);
         grad.addColorStop(0.55, `rgba(${cBot}, ${(effAlpha * 0.58).toFixed(3)})`);
-        grad.addColorStop(1, 'rgba(38, 56, 84, 0)');
+        grad.addColorStop(1, `rgba(${cEdge}, 0)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(0, 0, rx, 0, Math.PI * 2);
@@ -1351,10 +1378,10 @@
         }
       };
 
-      // Subtle moonlit shallow-shelf ocean rim around Maui
+      // Subtle twilight shallow-shelf ocean rim around Maui
       drawPoly(HAWAII_GEOM.maui);
       ctx.save();
-      ctx.strokeStyle = `rgba(92, 130, 178, ${(0.24 * oceanAlpha).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(146, 182, 226, ${(0.34 * oceanAlpha).toFixed(3)})`;
       ctx.lineWidth = Math.max(2, scale * 0.032);
       ctx.lineJoin = 'round';
       ctx.stroke();
@@ -1367,9 +1394,9 @@
         ctx.globalAlpha = islandVisibility * neighborAlpha * 0.88;
         for (const nb of HAWAII_GEOM.neighbors) {
           drawPoly(nb.pts);
-          ctx.fillStyle = '#151926';
+          ctx.fillStyle = '#282c42';
           ctx.fill();
-          ctx.strokeStyle = 'rgba(110, 142, 184, 0.14)';
+          ctx.strokeStyle = 'rgba(146, 174, 214, 0.2)';
           ctx.lineWidth = Math.max(0.8, scale * 0.008);
           ctx.stroke();
           drawLights(nb.lights);
@@ -1380,19 +1407,19 @@
       // Main Maui silhouette with soft volcanic relief gradient
       drawPoly(HAWAII_GEOM.maui);
       const mauiGrad = ctx.createLinearGradient(-0.45 * scale, -0.25 * scale, 0.45 * scale, 0.25 * scale);
-      mauiGrad.addColorStop(0, '#1e2130');
-      mauiGrad.addColorStop(0.5, '#191b27');
-      mauiGrad.addColorStop(1, '#262332');
+      mauiGrad.addColorStop(0, '#38364e');
+      mauiGrad.addColorStop(0.5, '#2c2d42');
+      mauiGrad.addColorStop(1, '#483a50');
       ctx.fillStyle = mauiGrad;
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(138, 168, 208, 0.26)';
+      ctx.strokeStyle = 'rgba(166, 190, 224, 0.34)';
       ctx.lineWidth = Math.max(0.8, scale * 0.007);
       ctx.stroke();
 
       // Subtle Haleakalā summit volcanic caldera shadow
       drawPoly(HAWAII_GEOM.crater);
-      ctx.fillStyle = 'rgba(10, 12, 20, 0.44)';
+      ctx.fillStyle = 'rgba(18, 16, 30, 0.42)';
       ctx.fill();
 
       // Warm amber coastal lights across valley & shores
@@ -1417,9 +1444,9 @@
           ctx.rotate(ws.rot);
           ctx.scale(1, ry / rx);
           const wg = ctx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
-          wg.addColorStop(0, `rgba(176, 200, 230, ${(ws.a * wispAlpha).toFixed(3)})`);
-          wg.addColorStop(0.55, `rgba(130, 160, 198, ${(ws.a * 0.42 * wispAlpha).toFixed(3)})`);
-          wg.addColorStop(1, 'rgba(130, 160, 198, 0)');
+          wg.addColorStop(0, `rgba(232, 206, 214, ${(ws.a * wispAlpha).toFixed(3)})`);
+          wg.addColorStop(0.55, `rgba(164, 168, 204, ${(ws.a * 0.42 * wispAlpha).toFixed(3)})`);
+          wg.addColorStop(1, 'rgba(164, 168, 204, 0)');
           ctx.fillStyle = wg;
           ctx.beginPath();
           ctx.arc(0, 0, rx, 0, Math.PI * 2);
@@ -1464,10 +1491,10 @@
       ctx.clip();
 
       const surfaceGrad = ctx.createRadialGradient(cx - w * 0.06, apexY - h * 0.08, h * 0.04, cx, apexY + h * 0.36, Math.max(w, h) * 0.85);
-      surfaceGrad.addColorStop(0, '#132548');
-      surfaceGrad.addColorStop(0.32, '#0c1830');
-      surfaceGrad.addColorStop(0.75, '#070f21');
-      surfaceGrad.addColorStop(1, '#040812');
+      surfaceGrad.addColorStop(0, '#1d3866');
+      surfaceGrad.addColorStop(0.32, '#102242');
+      surfaceGrad.addColorStop(0.75, '#081228');
+      surfaceGrad.addColorStop(1, '#050914');
       ctx.fillStyle = surfaceGrad;
       ctx.fillRect(0, Math.max(0, apexY - 2), w, h - Math.max(0, apexY - 2) + 4);
 
@@ -1475,8 +1502,8 @@
       const termX = cx + w * 0.42;
       const termY = apexY + h * 0.09;
       const termGrad = ctx.createRadialGradient(termX, termY, w * 0.02, termX, termY, Math.max(w * 0.65, h * 0.38));
-      termGrad.addColorStop(0, 'rgba(194, 125, 88, 0.24)');
-      termGrad.addColorStop(0.38, 'rgba(93, 148, 224, 0.16)');
+      termGrad.addColorStop(0, 'rgba(242, 158, 106, 0.38)');
+      termGrad.addColorStop(0.38, 'rgba(124, 178, 242, 0.22)');
       termGrad.addColorStop(1, 'rgba(12, 24, 48, 0)');
       ctx.fillStyle = termGrad;
       ctx.fillRect(0, Math.max(0, apexY - 2), w, h - Math.max(0, apexY - 2) + 4);
@@ -1540,10 +1567,10 @@
       ctx.save();
       ctx.globalAlpha = ridgeAlpha;
 
-      // Far basalt ridge (#201e29 -> #16161f)
+      // Far basalt ridge lifted into warm post-sunset volcanic rock
       const farGrad = ctx.createLinearGradient(0, h * 0.73 + farDropY, 0, h + farDropY);
-      farGrad.addColorStop(0, '#22202c');
-      farGrad.addColorStop(1, '#16161f');
+      farGrad.addColorStop(0, '#5c495e');
+      farGrad.addColorStop(1, '#3a2f44');
       ctx.fillStyle = farGrad;
       ctx.beginPath();
       ctx.moveTo(0, h);
@@ -1555,20 +1582,23 @@
       ctx.closePath();
       ctx.fill();
 
-      // Ultra-subtle dusk rim highlight along crest
-      ctx.strokeStyle = 'rgba(194, 125, 88, 0.16)';
-      ctx.lineWidth = 1.2;
+      // Two-pass warm alpenglow rim highlight along far crest
       ctx.beginPath();
       ctx.moveTo(0, h * 0.805 + farDropY);
       ctx.quadraticCurveTo(w * 0.19, h * 0.742 + farDropY, w * 0.38, h * 0.778 + farDropY);
       ctx.quadraticCurveTo(w * 0.56, h * 0.812 + farDropY, w * 0.74, h * 0.754 + farDropY);
       ctx.quadraticCurveTo(w * 0.88, h * 0.712 + farDropY, w, h * 0.768 + farDropY);
+      ctx.strokeStyle = 'rgba(255, 192, 138, 0.26)';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 218, 172, 0.58)';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
 
       // Near volcanic Haleakalā summit slope underfoot
       const nearGrad = ctx.createLinearGradient(0, h * 0.79 + nearDropY, 0, h + nearDropY);
-      nearGrad.addColorStop(0, '#1b1a24');
-      nearGrad.addColorStop(1, '#101017');
+      nearGrad.addColorStop(0, '#3f3246');
+      nearGrad.addColorStop(1, '#251e30');
       ctx.fillStyle = nearGrad;
       ctx.beginPath();
       ctx.moveTo(0, h);
@@ -1579,6 +1609,16 @@
       ctx.lineTo(w, h);
       ctx.closePath();
       ctx.fill();
+
+      // Subtle warm dusk rim highlight along near ridge crest
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.86 + nearDropY);
+      ctx.quadraticCurveTo(w * 0.24, h * 0.78 + nearDropY, w * 0.48, h * 0.848 + nearDropY);
+      ctx.quadraticCurveTo(w * 0.68, h * 0.892 + nearDropY, w * 0.86, h * 0.822 + nearDropY);
+      ctx.quadraticCurveTo(w * 0.94, h * 0.796 + nearDropY, w, h * 0.828 + nearDropY);
+      ctx.strokeStyle = 'rgba(238, 172, 136, 0.30)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
 
       ctx.restore();
     }

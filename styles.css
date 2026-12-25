@@ -1,20 +1,20 @@
 /* Haleakalā — minimalist summit-at-night design system */
 
 :root {
-  --bg-zenith: #060b19;
-  --bg-mid: #101d38;
-  --bg-horizon: #23334f;
-  --text-primary: #e8edf5;
-  --text-secondary: rgba(232, 237, 245, 0.72);
-  --text-muted: rgba(232, 237, 245, 0.48);
-  --accent-amber: #d49b75;
-  --accent-amber-soft: rgba(212, 155, 117, 0.22);
-  --accent-amber-border: rgba(212, 155, 117, 0.42);
-  --glass-bg: rgba(14, 21, 38, 0.48);
-  --glass-bg-strong: rgba(11, 17, 32, 0.76);
-  --glass-border: rgba(232, 237, 245, 0.12);
-  --glass-border-hover: rgba(232, 237, 245, 0.24);
-  --sheet-bg: rgba(10, 16, 30, 0.86);
+  --bg-zenith: #244584;
+  --bg-mid: #8d6b8e;
+  --bg-horizon: #f5b878;
+  --text-primary: #f6f4f8;
+  --text-secondary: rgba(246, 244, 248, 0.80);
+  --text-muted: rgba(246, 244, 248, 0.58);
+  --accent-amber: #f0b284;
+  --accent-amber-soft: rgba(240, 178, 132, 0.24);
+  --accent-amber-border: rgba(246, 190, 146, 0.54);
+  --glass-bg: rgba(24, 26, 52, 0.42);
+  --glass-bg-strong: rgba(20, 22, 44, 0.74);
+  --glass-border: rgba(255, 244, 236, 0.16);
+  --glass-border-hover: rgba(255, 244, 236, 0.30);
+  --sheet-bg: rgba(20, 22, 42, 0.86);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -131,7 +131,8 @@ body[data-state="complete"] .top-bar {
   font-weight: 300;
   letter-spacing: 0.24em;
   text-transform: none;
-  color: rgba(232, 237, 245, 0.56);
+  color: rgba(246, 244, 248, 0.78);
+  text-shadow: 0 1px 14px rgba(14, 22, 48, 0.45);
   user-select: none;
 }
 
@@ -142,9 +143,9 @@ body[data-state="complete"] .top-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(232, 237, 245, 0.68);
-  background: rgba(12, 19, 36, 0.28);
-  border: 1px solid rgba(232, 237, 245, 0.08);
+  color: rgba(246, 244, 248, 0.82);
+  background: rgba(22, 28, 56, 0.34);
+  border: 1px solid rgba(255, 244, 236, 0.15);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   transition: color 0.25s var(--ease-calm), background 0.25s var(--ease-calm), border-color 0.25s var(--ease-calm), transform 0.2s var(--ease-calm);
@@ -152,7 +153,7 @@ body[data-state="complete"] .top-bar {
 
 .icon-btn:hover {
   color: var(--text-primary);
-  background: rgba(20, 30, 52, 0.5);
+  background: rgba(30, 36, 68, 0.52);
   border-color: var(--glass-border-hover);
 }
 
@@ -206,7 +207,7 @@ body[data-state="complete"] .top-bar {
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
-  text-shadow: 0 4px 28px rgba(6, 11, 25, 0.5);
+  text-shadow: 0 4px 28px rgba(18, 20, 46, 0.52), 0 1px 10px rgba(18, 20, 46, 0.34);
   user-select: none;
 }
 
@@ -237,8 +238,8 @@ body[data-state="complete"] .top-bar {
 
 .preset-pill.is-selected {
   color: var(--text-primary);
-  background: var(--accent-amber-soft);
-  border-color: var(--accent-amber-border);
+  background: rgba(62, 38, 54, 0.52);
+  border-color: rgba(248, 194, 148, 0.64);
 }
 
 .stepper {
@@ -247,8 +248,8 @@ body[data-state="complete"] .top-bar {
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(11, 18, 34, 0.42);
-  border: 1px solid rgba(232, 237, 245, 0.1);
+  background: rgba(24, 26, 52, 0.44);
+  border: 1px solid rgba(255, 244, 236, 0.15);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -330,17 +331,17 @@ body[data-state="complete"] .top-bar {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text-primary);
-  background: rgba(212, 155, 117, 0.18);
-  border: 1px solid rgba(212, 155, 117, 0.44);
+  background: rgba(38, 26, 46, 0.52);
+  border: 1px solid rgba(252, 200, 152, 0.62);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 8px 32px rgba(6, 11, 25, 0.38);
+  box-shadow: 0 8px 32px rgba(20, 14, 34, 0.36), inset 0 1px 0 rgba(255, 224, 192, 0.16);
   transition: background 0.3s var(--ease-calm), border-color 0.3s var(--ease-calm), transform 0.2s var(--ease-calm), box-shadow 0.3s var(--ease-calm);
 }
 
 .btn-begin:hover {
-  background: rgba(212, 155, 117, 0.28);
-  border-color: rgba(212, 155, 117, 0.65);
+  background: rgba(66, 40, 56, 0.64);
+  border-color: rgba(255, 212, 170, 0.80);
   box-shadow: 0 10px 36px rgba(6, 11, 25, 0.46);
 }
 
@@ -405,11 +406,11 @@ body[data-state="complete"] .top-bar {
 }
 
 .arc-track {
-  stroke: rgba(232, 237, 245, 0.14);
+  stroke: rgba(255, 246, 238, 0.22);
 }
 
 .arc-progress {
-  stroke: rgba(212, 155, 117, 0.78);
+  stroke: rgba(252, 204, 158, 0.86);
   transition: stroke-dashoffset 0.35s linear;
 }
 
@@ -483,8 +484,8 @@ body[data-state="complete"] .top-bar {
   gap: 8px;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(11, 18, 34, 0.48);
-  border: 1px solid rgba(232, 237, 245, 0.1);
+  background: rgba(24, 24, 48, 0.50);
+  border: 1px solid rgba(255, 244, 236, 0.15);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   opacity: 0;
@@ -682,7 +683,8 @@ body[data-state="complete"] .top-bar {
   font-size: 0.75rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(232, 237, 245, 0.38);
+  color: rgba(246, 244, 248, 0.52);
+  text-shadow: 0 1px 10px rgba(14, 16, 36, 0.5);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.9s var(--ease-calm);

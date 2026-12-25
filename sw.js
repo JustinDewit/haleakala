@@ -1,7 +1,7 @@
 /* Haleakalā Service Worker — offline cache-first with relative paths */
 const APP_ID = 'haleakala';
 const CACHE_PREFIX = `${APP_ID}-`;
-const CACHE_VERSION = `${CACHE_PREFIX}v3`;
+const CACHE_VERSION = `${CACHE_PREFIX}v4`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
